@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLOVI - Consultorio Oftalmológico | Enlaces y Citas</title>
+
+  <!-- Google Fonts: Poppins y Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+            display: ['Montserrat', 'sans-serif'],
+          },
+          colors: {
+            glovi: {
+              dark: '#123C33',
+              sage: '#649582',
+              mint: '#F3F8F6',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .social-card {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .social-card:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 14px 28px -8px rgba(18, 60, 51, 0.24);
+    }
+
+    .social-card:active {
+      transform: scale(0.985);
+    }
+
+    .promo-shadow {
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+    }
+
+    .promo-shadow-none {
+      text-shadow: none;
+    }
+
+    #editorDrawer {
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #qrcode img, #qrcode canvas {
+      margin: 0 auto;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#649582]/30">
+
+  <!-- =========================================================
+       BOTÓN FLOTANTE PARA ABRIR EL EDITOR Y GENERADOR DE QR
+       (No se incluye en el archivo HTML exportado)
+       ========================================================= -->
+  <button
+    id="openEditorBtn"
+    type="button"
+    class="fixed top-4 right-4 z-40 flex items-center gap-2 bg-[#123C33]/95 hover:bg-[#0B251F] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-xl border border-white/25 backdrop-blur-md transition-all hover:scale-105 active:scale-95"
+    aria-label="Abrir personalización y código QR"
+  >
+    
+  </button>
+
+  <!-- =========================================================
+       VISTA PRINCIPAL: PÁGINA LINK-IN-BIO DE GLOVI
+       ========================================================= -->
+  <main
+    id="previewCanvas"
+    class="min-h-screen w-full flex flex-col items-center justify-center px-4 py-12 sm:py-16 transition-all duration-300"
+  >
+    <!-- Columna centrada móvil-first -->
+    <div class="w-full max-w-[430px] flex flex-col items-center text-center">
+
+      <!-- 1. CABECERA CON LOGO DE GLOVI -->
+      <header class="w-full flex flex-col items-center mb-6">
+        <div
+          id="logoContainer"
+          class="w-full max-w-[330px] px-5 py-4 rounded-2xl transition-all duration-300 flex items-center justify-center"
+        >
+          <!-- Logo SVG vectorial de GLOVI o PNG subido por el usuario -->
+          <div id="previewLogoSlot" class="w-full flex items-center justify-center"></div>
+        </div>
+      </header>
+
+      <!-- 2. SECCIÓN DESTACADA (TÍTULO, SUBTÍTULO Y BANNER) -->
+      <section id="previewPromoSection" class="w-full flex flex-col items-center mb-6">
+        <div class="leading-tight mb-4">
+          <h1
+            id="previewPromoTitle"
+            class="font-display font-black uppercase text-3xl sm:text-[38px] tracking-tight"
+          >
+            TU SALUD VISUAL
+          </h1>
+          <p
+            id="previewPromoSubtitle"
+            class="font-display font-extrabold uppercase text-xl sm:text-2xl tracking-wider mt-1"
+          >
+            EN MANOS EXPERTAS
+          </p>
+        </div>
+
+        <!-- Insignia / Píldora destacada -->
+        <div
+          id="previewBanner"
+          class="w-full rounded-full px-5 py-3 font-bold text-xs sm:text-sm tracking-wide transition-all duration-300"
+        >
+          👁️ ¡AGENDA TU CONSULTA OFTALMOLÓGICA! ✨
+        </div>
+      </section>
+
+      <!-- 3. LISTA DE ENLACES EN TARJETAS BLANCAS REDONDEADAS -->
+      <section
+        id="previewLinksContainer"
+        class="w-full flex flex-col gap-3.5 mb-8"
+        aria-label="Enlaces de contacto y redes sociales de GLOVI"
+      >
+        <!-- Tarjetas renderizadas dinámicamente -->
+      </section>
+
+      <!-- 4. PIE DE PÁGINA -->
+      <footer
+        id="previewFooter"
+        class="text-xs font-medium leading-relaxed px-4 transition-colors duration-300"
+      >
+        © 2026 GLOVI Consultorio Oftalmológico • Todos los derechos reservados
+      </footer>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       BACKDROP DEL PANEL EDITOR
+       ========================================================= -->
+  <div
+    id="editorBackdrop"
+    class="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 hidden transition-opacity"
+  ></div>
+
+  <!-- =========================================================
+       PANEL LATERAL (DRAWER) DE PERSONALIZACIÓN Y QR
+       ========================================================= -->
+  <aside
+    id="editorDrawer"
+    class="fixed top-0 right-0 h-full w-full max-w-md bg-white text-gray-800 shadow-2xl z-50 transform translate-x-full flex flex-col"
+    aria-label="Panel de personalización de GLOVI"
+  >
+    <!-- Encabezado del Editor -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-[#F3F8F6]">
+      <div>
+        <h2 class="font-display font-bold text-lg text-[#123C33]">Personalizar GLOVI</h2>
+        <p class="text-xs text-[#3F6E5D]">Edita en vivo, genera tu QR y exporta tu página</p>
+      </div>
+      <button
+        id="closeEditorBtn"
+        type="button"
+        class="p-2 rounded-full text-[#123C33] hover:bg-[#123C33]/10 transition"
+        aria-label="Cerrar panel"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Pestañas de Navegación -->
+    <div class="grid grid-cols-3 border-b border-gray-200 bg-white text-xs sm:text-sm font-semibold">
+      <button
+        type="button"
+        data-tab="design"
+        class="editor-tab py-3 text-center border-b-2 border-[#123C33] text-[#123C33] transition"
+      >
+        🎨 Diseño y Logo
+      </button>
+      <button
+        type="button"
+        data-tab="links"
+        class="editor-tab py-3 text-center border-b-2 border-transparent text-gray-500 hover:text-[#123C33] transition"
+      >
+        🔗 Enlaces
+      </button>
+      <button
+        type="button"
+        data-tab="qr"
+        class="editor-tab py-3 text-center border-b-2 border-transparent text-gray-500 hover:text-[#123C33] transition"
+      >
+        📱 QR y Exportar
+      </button>
+    </div>
+
+    <!-- Contenido Desplazable -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+      <!-- ==================== PESTAÑA 1: DISEÑO Y LOGO ==================== -->
+      <div id="tab-design" class="tab-panel space-y-5">
+        <!-- Selector de Temas GLOVI -->
+        <div class="space-y-2.5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#123C33]">
+            Temas inspirados en el logo GLOVI
+          </label>
+          <div id="themeSelectorGrid" class="grid grid-cols-2 gap-2.5">
+            <!-- Botones de los 4 temas generados por JS -->
+          </div>
+        </div>
+
+        <!-- Logo PNG o SVG -->
+        <div class="bg-[#F3F8F6] p-4 rounded-2xl border border-[#C9DDD5] space-y-3">
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#123C33]">
+            Logo del Consultorio
+          </label>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <label class="flex-1 cursor-pointer bg-white border border-dashed border-[#649582] hover:border-[#123C33] rounded-xl px-4 py-2.5 text-center text-xs font-semibold text-[#123C33] transition">
+              <span>📷 Subir logo PNG original</span>
+              <input id="inputLogoFile" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button
+              id="restoreSvgLogoBtn"
+              type="button"
+              class="hidden px-3.5 py-2.5 rounded-xl bg-[#123C33] text-white hover:bg-[#0B251F] text-xs font-semibold transition"
+            >
+              Restaurar SVG GLOVI
+            </button>
+          </div>
+          <p class="text-[11px] text-gray-600">
+            Por defecto incluye el logo vectorial SVG de GLOVI. Si subes tu PNG original, se incrustará en el HTML exportado.
+          </p>
+        </div>
+
+        <!-- Textos de Cabecera y Banner -->
+        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-700">Encabezado y Banner</span>
+            <label class="inline-flex items-center cursor-pointer">
+              <input id="togglePromo" type="checkbox" class="sr-only peer" checked />
+              <div class="w-10 h-5 bg-gray-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-[#123C33]"></div>
+            </label>
+          </div>
+
+          <div id="promoFields" class="space-y-3 pt-1">
+            <div>
+              <label for="inputPromoTitle" class="block text-xs font-semibold text-gray-700 mb-1">Título destacado</label>
+              <input id="inputPromoTitle" type="text" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-[#649582] outline-none" />
+            </div>
+            <div>
+              <label for="inputPromoSubtitle" class="block text-xs font-semibold text-gray-700 mb-1">Subtítulo</label>
+              <input id="inputPromoSubtitle" type="text" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-[#649582] outline-none" />
+            </div>
+            <div>
+              <label for="inputBanner" class="block text-xs font-semibold text-gray-700 mb-1">Texto de la insignia / banner</label>
+              <input id="inputBanner" type="text" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-[#649582] outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Pie de página -->
+        <div>
+          <label for="inputFooter" class="block text-xs font-semibold text-gray-700 mb-1">Pie de página</label>
+          <input id="inputFooter" type="text" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#649582] outline-none" />
+        </div>
+      </div>
+
+      <!-- ==================== PESTAÑA 2: ENLACES ==================== -->
+      <div id="tab-links" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs text-gray-600">Edita tus redes, ubicación o agrega nuevos botones.</p>
+          <button
+            id="addLinkBtn"
+            type="button"
+            class="bg-[#123C33] hover:bg-[#0B251F] text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95 flex-shrink-0"
+          >
+            + Nuevo enlace
+          </button>
+        </div>
+
+        <div id="linksEditorList" class="space-y-3">
+          <!-- Tarjetas de edición de enlaces -->
+        </div>
+      </div>
+
+      <!-- ==================== PESTAÑA 3: QR Y EXPORTAR ==================== -->
+      <div id="tab-qr" class="tab-panel hidden space-y-5">
+        <!-- Exportar HTML para GitHub Pages -->
+        <div class="bg-white p-4 rounded-2xl border-2 border-[#123C33]/30 space-y-3 shadow-xs">
+          <h3 class="font-display font-bold text-sm text-[#123C33]">
+            🚀 Paso 1: Descargar para GitHub Pages
+          </h3>
+          <p class="text-xs text-gray-600 leading-relaxed">
+            Descarga tu archivo <strong>index.html</strong> limpio y autónomo (sin este panel de edición, con tus enlaces reales, tema elegido y logo incrustado).
+          </p>
+          <button
+            id="downloadHtmlBtn"
+            type="button"
+            class="w-full flex items-center justify-center gap-2 bg-[#123C33] hover:bg-[#0B2620] text-white font-bold text-sm py-3 rounded-xl shadow-md transition active:scale-95"
+          >
+            <span>📄</span>
+            <span>Descargar index.html listo para GitHub Pages</span>
+          </button>
+        </div>
+
+        <!-- Generador QR -->
+        <div class="bg-[#F4F8F6] p-4 rounded-2xl border border-[#D4E4DD] space-y-3.5">
+          <div>
+            <label for="inputQrUrl" class="block text-xs font-bold uppercase tracking-wider text-[#123C33] mb-1">
+              Paso 2: URL de GitHub Pages (para el QR)
+            </label>
+            <input
+              id="inputQrUrl"
+              type="url"
+              class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-[#6A9684] outline-none"
+              placeholder="https://tu-usuario.github.io/glovi/"
+            />
+            <p class="text-[11px] text-gray-500 mt-1">
+              Cuando GitHub Pages te dé tu enlace final, pégalo aquí para generar y descargar tu código QR listo para imprimir.
+            </p>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-[#D4E4DD] flex flex-col items-center justify-center shadow-inner">
+            <div id="qrcode" class="p-2 bg-white rounded-xl"></div>
+            <p id="qrUrlLabel" class="text-xs font-semibold text-[#123C33] mt-2 truncate max-w-full"></p>
+          </div>
+
+          <button
+            id="downloadQrBtn"
+            type="button"
+            class="w-full flex items-center justify-center gap-2 bg-[#6A9A87] hover:bg-[#527C6B] text-white font-semibold text-sm py-3 rounded-xl shadow-md transition active:scale-95"
+          >
+            <span>⬇️</span>
+            <span>Descargar Código QR (PNG)</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       NOTIFICACIÓN TOAST (SIN ALERTAS NATIVAS)
+       ========================================================= -->
+  <div
+    id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#123C33] text-white text-xs sm:text-sm font-semibold px-5 py-3 rounded-full shadow-2xl border border-white/15 opacity-0 pointer-events-none transition-all duration-300"
+  >
+    Mensaje
+  </div>
+
+  <!-- =========================================================
+       LÓGICA DE LA APLICACIÓN (JAVASCRIPT)
+       ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. LOGO VECTORIAL SVG DE GLOVI CONSULTORIO OFTALMOLÓGICO
+    // ---------------------------------------------------------
+    const GLOVI_SVG_LOGO = `
+      <svg viewBox="0 0 380 150" xmlns="http://www.w3.org/2000/svg" class="w-full max-w-[290px] h-auto" role="img" aria-label="GLOVI Consultorio Oftalmológico">
+        <!-- Cruz médica superior/izquierda (verde salvia) -->
+        <rect x="66" y="46" width="26" height="84" rx="2" fill="#649582" />
+        <rect x="30" y="76" width="98" height="24" rx="2" fill="#649582" />
+        <!-- Mitad inferior oscura de la cruz -->
+        <path d="M66 96 L92 96 L92 130 L66 130 Z" fill="#123C33" />
+        <path d="M92 76 L112 76 L112 100 L92 100 Z" fill="#123C33" />
+        <!-- Trazo curvo envolvente y ojo oftalmológico -->
+        <path d="M10 100 C48 134, 96 116, 108 72 C116 40, 82 28, 78 16 C75 4, 104 4, 122 22 C142 42, 146 82, 126 98" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" />
+        <path d="M10 100 C48 134, 96 116, 108 72 C116 40, 82 28, 78 16 C75 4, 104 4, 122 22 C142 42, 146 82, 126 98" fill="none" stroke="#649582" stroke-width="3.6" stroke-linecap="round" />
+        <!-- Contorno del ojo -->
+        <path d="M96 88 Q128 60 160 88 Q128 116 96 88 Z" fill="#ffffff" stroke="#649582" stroke-width="3.5" stroke-linejoin="round" />
+        <!-- Iris y pupila -->
+        <circle cx="128" cy="88" r="16" fill="none" stroke="#649582" stroke-width="3.5" />
+        <circle cx="128" cy="88" r="10.5" fill="#123C33" />
+        <circle cx="124" cy="84" r="2.6" fill="#ffffff" />
+        <!-- Tipografía GLOVI -->
+        <text x="176" y="74" font-family="Montserrat, sans-serif" font-weight="800" font-size="44" letter-spacing="3" fill="#123C33">GLOVI</text>
+        <text x="178" y="101" font-family="Poppins, sans-serif" font-weight="500" font-size="16" letter-spacing="1.2" fill="#123C33">CONSULTORIO</text>
+        <text x="176" y="121" font-family="Poppins, sans-serif" font-weight="500" font-size="16" letter-spacing="0.8" fill="#123C33">OFTALMOLÓGICO</text>
+      </svg>
+    `;
+
+    // ---------------------------------------------------------
+    // 2. METADATOS E ÍCONOS SVG DE PLATAFORMAS
+    // ---------------------------------------------------------
+    const PLATFORM_META = {
+      whatsapp: {
+        name: 'WhatsApp',
+        svg: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="#25D366"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.28-1.65a11.89 11.89 0 0 0 5.78 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.06 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.84 9.84 0 0 1-1.52-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.9 6.99c0 5.45-4.44 9.88-9.9 9.88zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>`
+      },
+      tiktok: {
+        name: 'TikTok',
+        svg: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="#111827"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298 0 .593.048.88.14V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/></svg>`
+      },
+      facebook: {
+        name: 'Facebook',
+        svg: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.5h-2.79V24C19.62 23.1 24 18.1 24 12.07z"/></svg>`
+      },
+      maps: {
+        name: 'Google Maps',
+        svg: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="#EA4335"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`
+      },
+      phone: {
+        name: 'Teléfono',
+        svg: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="#123C33"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>`
+      },
+      website: {
+        name: 'Sitio Web',
+        svg: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#123C33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`
+      },
+      email: {
+        name: 'Correo',
+        svg: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#123C33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 3. 4 TEMAS PREDEFINIDOS INSPIRADOS EN GLOVI
+    // ---------------------------------------------------------
+    const GLOVI_THEMES = {
+      'verde-glovi': {
+        id: 'verde-glovi',
+        name: 'Verde GLOVI',
+        swatch: 'linear-gradient(135deg, #123C33 0%, #6A9A87 100%)',
+        bg: 'linear-gradient(160deg, #123C33 0%, #2C6758 55%, #6A9A87 100%)',
+        isLight: false,
+        titleColor: '#FFFFFF',
+        subtitleColor: '#D4EDE3',
+        bannerBg: 'rgba(11, 38, 32, 0.34)',
+        bannerBorder: 'rgba(255, 255, 255, 0.24)',
+        bannerText: '#FFFFFF',
+        footerColor: 'rgba(255, 255, 255, 0.85)',
+        cardBorder: 'rgba(255, 255, 255, 0.6)'
+      },
+      'clinica-clara': {
+        id: 'clinica-clara',
+        name: 'Clínica Clara',
+        swatch: 'linear-gradient(135deg, #F4F8F6 0%, #CFE2DA 100%)',
+        bg: 'linear-gradient(180deg, #F7FBF9 0%, #E6F0EC 100%)',
+        isLight: true,
+        titleColor: '#123C33',
+        subtitleColor: '#4F806E',
+        bannerBg: '#123C33',
+        bannerBorder: '#123C33',
+        bannerText: '#FFFFFF',
+        footerColor: '#3F6E5D',
+        cardBorder: '#D4E4DD'
+      },
+      'esmeralda-profundo': {
+        id: 'esmeralda-profundo',
+        name: 'Esmeralda Profundo',
+        swatch: 'linear-gradient(135deg, #0B2620 0%, #184E42 100%)',
+        bg: 'linear-gradient(165deg, #081C18 0%, #123C33 60%, #1D5A4C 100%)',
+        isLight: false,
+        titleColor: '#FFFFFF',
+        subtitleColor: '#8BC0AC',
+        bannerBg: 'rgba(106, 154, 135, 0.24)',
+        bannerBorder: 'rgba(139, 192, 172, 0.45)',
+        bannerText: '#FFFFFF',
+        footerColor: 'rgba(212, 237, 227, 0.82)',
+        cardBorder: 'rgba(255, 255, 255, 0.5)'
+      },
+      'salvia-suave': {
+        id: 'salvia-suave',
+        name: 'Salvia Suave',
+        swatch: 'linear-gradient(135deg, #5A8B78 0%, #8BB5A4 100%)',
+        bg: 'linear-gradient(160deg, #4E7E6C 0%, #6A9A87 55%, #90B8A8 100%)',
+        isLight: false,
+        titleColor: '#FFFFFF',
+        subtitleColor: '#F3F8F6',
+        bannerBg: '#123C33',
+        bannerBorder: 'rgba(255, 255, 255, 0.2)',
+        bannerText: '#FFFFFF',
+        footerColor: 'rgba(255, 255, 255, 0.92)',
+        cardBorder: 'rgba(255, 255, 255, 0.65)'
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 4. ESTADO INICIAL DE GLOVI
+    // ---------------------------------------------------------
+    const state = {
+      themeId: 'verde-glovi',
+      showPromo: true,
+      logoBase64: '',
+      promoTitle: 'SALUD VISUAL',
+      promoSubtitle: 'ESPECIALIZADA',
+      bannerText: '👁️ ¡AGENDA TU EVALUACIÓN OFTALMOLÓGICA! ✨',
+      footerText: '© 2026 GLOVI Consultorio Oftalmológico • Todos los derechos reservados',
+      qrUrl: 'https://tu-usuario.github.io/glovi/',
+      qrColor: '#123C33',
+      links: [
+        {
+          id: 1,
+          platform: 'whatsapp',
+          title: 'Agenda tu cita por WhatsApp',
+          subtitle: 'Consultas, exámenes visuales y horarios',
+          url: 'https://wa.me/59171519184',
+          visible: true
+        },
+        {
+          id: 2,
+          platform: 'tiktok',
+          title: 'Síguenos en TikTok',
+          subtitle: 'Consejos de salud visual y novedades (@globo_visual)',
+          url: 'https://www.tiktok.com/@globo_visual?is_from_webapp=1&sender_device=pc',
+          visible: true
+        },
+        {
+          id: 3,
+          platform: 'facebook',
+          title: 'Visítanos en Facebook',
+          subtitle: 'Promociones, campañas y atención',
+          url: 'https://www.facebook.com/share/1KsBdRnqwC/',
+          visible: true
+        },
+        {
+          id: 4,
+          platform: 'maps',
+          title: 'Cómo llegar (Google Maps)',
+          subtitle: 'Ubicación exacta del consultorio',
+          url: 'https://goo.gl/maps/69SjogCTE4y1CsE96',
+          visible: true
+        }
+      ]
+    };
+
+    // ---------------------------------------------------------
+    // 5. REFERENCIAS AL DOM
+    // ---------------------------------------------------------
+    const previewCanvas = document.getElementById('previewCanvas');
+    const logoContainer = document.getElementById('logoContainer');
+    const previewLogoSlot = document.getElementById('previewLogoSlot');
+    const previewPromoSection = document.getElementById('previewPromoSection');
+    const previewPromoTitle = document.getElementById('previewPromoTitle');
+    const previewPromoSubtitle = document.getElementById('previewPromoSubtitle');
+    const previewBanner = document.getElementById('previewBanner');
+    const previewLinksContainer = document.getElementById('previewLinksContainer');
+    const previewFooter = document.getElementById('previewFooter');
+
+    const editorDrawer = document.getElementById('editorDrawer');
+    const editorBackdrop = document.getElementById('editorBackdrop');
+    const openEditorBtn = document.getElementById('openEditorBtn');
+    const closeEditorBtn = document.getElementById('closeEditorBtn');
+
+    const themeSelectorGrid = document.getElementById('themeSelectorGrid');
+    const inputLogoFile = document.getElementById('inputLogoFile');
+    const restoreSvgLogoBtn = document.getElementById('restoreSvgLogoBtn');
+    const togglePromo = document.getElementById('togglePromo');
+    const promoFields = document.getElementById('promoFields');
+    const inputPromoTitle = document.getElementById('inputPromoTitle');
+    const inputPromoSubtitle = document.getElementById('inputPromoSubtitle');
+    const inputBanner = document.getElementById('inputBanner');
+    const inputFooter = document.getElementById('inputFooter');
+
+    const linksEditorList = document.getElementById('linksEditorList');
+    const addLinkBtn = document.getElementById('addLinkBtn');
+
+    const inputQrUrl = document.getElementById('inputQrUrl');
+    const qrcodeContainer = document.getElementById('qrcode');
+    const qrUrlLabel = document.getElementById('qrUrlLabel');
+    const downloadQrBtn = document.getElementById('downloadQrBtn');
+    const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+
+    // ---------------------------------------------------------
+    // 6. UTILIDADES
+    // ---------------------------------------------------------
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('opacity-0', 'translate-y-2');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+        toastEl.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // ---------------------------------------------------------
+    // 7. RENDERIZAR LA VISTA PREVIA PRINCIPAL
+    // ---------------------------------------------------------
+    function renderPreview() {
+      const theme = GLOVI_THEMES[state.themeId] || GLOVI_THEMES['verde-glovi'];
+
+      // Fondo principal
+      previewCanvas.style.background = theme.bg;
+
+      // Contenedor del logo: tarjeta blanca elegante en temas oscuros, integrado limpio en tema claro
+      if (theme.isLight) {
+        logoContainer.className = 'w-full max-w-[330px] px-3 py-2 rounded-2xl transition-all duration-300 flex items-center justify-center bg-transparent shadow-none';
+      } else {
+        logoContainer.className = 'w-full max-w-[330px] px-5 py-4 rounded-2xl transition-all duration-300 flex items-center justify-center bg-white shadow-xl border border-white/60';
+      }
+
+      // Logo: PNG subido o SVG vectorial de GLOVI
+      if (state.logoBase64) {
+        previewLogoSlot.innerHTML = `<img src="${state.logoBase64}" alt="GLOVI Consultorio Oftalmológico" class="max-h-[115px] max-w-full object-contain rounded-lg" />`;
+        restoreSvgLogoBtn.classList.remove('hidden');
+      } else {
+        previewLogoSlot.innerHTML = GLOVI_SVG_LOGO;
+        restoreSvgLogoBtn.classList.add('hidden');
+      }
+
+      // Sección destacada
+      previewPromoSection.classList.toggle('hidden', !state.showPromo);
+      previewPromoTitle.textContent = state.promoTitle;
+      previewPromoTitle.style.color = theme.titleColor;
+      previewPromoTitle.classList.toggle('promo-shadow', !theme.isLight);
+      previewPromoTitle.classList.toggle('promo-shadow-none', theme.isLight);
+
+      previewPromoSubtitle.textContent = state.promoSubtitle;
+      previewPromoSubtitle.style.color = theme.subtitleColor;
+      previewPromoSubtitle.classList.toggle('promo-shadow', !theme.isLight);
+      previewPromoSubtitle.classList.toggle('promo-shadow-none', theme.isLight);
+
+      // Píldora / Banner
+      previewBanner.textContent = state.bannerText;
+      previewBanner.classList.toggle('hidden', !state.bannerText.trim());
+      previewBanner.style.backgroundColor = theme.bannerBg;
+      previewBanner.style.border = `1px solid ${theme.bannerBorder}`;
+      previewBanner.style.color = theme.bannerText;
+
+      // Pie de página
+      previewFooter.textContent = state.footerText;
+      previewFooter.style.color = theme.footerColor;
+
+      // Tarjetas de enlaces
+      previewLinksContainer.innerHTML = '';
+      const visibleLinks = state.links.filter(l => l.visible);
+
+      visibleLinks.forEach(link => {
+        const meta = PLATFORM_META[link.platform] || PLATFORM_META.website;
+        const card = document.createElement('a');
+        card.href = link.url || '#';
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        card.className = 'social-card w-full bg-white rounded-[18px] px-5 py-4 shadow-lg flex items-center gap-4 text-left no-underline';
+        card.style.border = theme.isLight ? `1px solid ${theme.cardBorder}` : '1px solid rgba(255,255,255,0.6)';
+        card.innerHTML = `
+          <div class="flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-xl bg-[#F3F8F6]">
+            ${meta.svg}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-display font-bold text-[#123C33] text-[15px] sm:text-base leading-tight truncate">
+              ${escapeHtml(link.title)}
+            </div>
+            <div class="text-gray-500 text-xs sm:text-[13px] mt-0.5 truncate">
+              ${escapeHtml(link.subtitle)}
+            </div>
+          </div>
+          <div class="flex-shrink-0 text-[#649582]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        `;
+        previewLinksContainer.appendChild(card);
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 8. RENDERIZAR SELECTOR DE LOS 4 TEMAS GLOVI
+    // ---------------------------------------------------------
+    function renderThemeSelector() {
+      themeSelectorGrid.innerHTML = '';
+      Object.values(GLOVI_THEMES).forEach(theme => {
+        const isActive = state.themeId === theme.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `flex items-center gap-2.5 p-2.5 rounded-xl border-2 text-left transition cursor-pointer ${
+          isActive
+            ? 'border-[#123C33] bg-[#F3F8F6] shadow-sm'
+            : 'border-gray-200 bg-white hover:border-[#649582]'
+        }`;
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg flex-shrink-0 border border-black/10 shadow-inner" style="background:${theme.swatch};"></span>
+          <span class="text-xs font-bold text-[#123C33] leading-tight">${theme.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.themeId = theme.id;
+          renderThemeSelector();
+          renderPreview();
+          showToast(`Tema aplicado: ${theme.name}`);
+        });
+        themeSelectorGrid.appendChild(btn);
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 9. RENDERIZAR EDITOR DE ENLACES
+    // ---------------------------------------------------------
+    function renderLinksEditor() {
+      linksEditorList.innerHTML = '';
+
+      state.links.forEach((link, index) => {
+        const item = document.createElement('div');
+        item.className = 'bg-[#F3F8F6]/70 border border-[#C9DDD5] rounded-2xl p-3.5 space-y-2.5';
+
+        const platformOptions = Object.keys(PLATFORM_META)
+          .map(key => `<option value="${key}" ${link.platform === key ? 'selected' : ''}>${PLATFORM_META[key].name}</option>`)
+          .join('');
+
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <select data-field="platform" data-idx="${index}" class="link-input bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#123C33] outline-none focus:ring-2 focus:ring-[#649582]">
+              ${platformOptions}
+            </select>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 cursor-pointer">
+                <input type="checkbox" data-field="visible" data-idx="${index}" class="link-toggle accent-[#123C33] w-4 h-4" ${link.visible ? 'checked' : ''} />
+                <span>Visible</span>
+              </label>
+              <button type="button" data-delete="${index}" class="delete-link-btn text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition" title="Eliminar enlace">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2">
+            <input type="text" data-field="title" data-idx="${index}" value="${escapeHtml(link.title)}" placeholder="Título del botón" class="link-input w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#123C33] outline-none focus:ring-2 focus:ring-[#649582]" />
+            <input type="text" data-field="subtitle" data-idx="${index}" value="${escapeHtml(link.subtitle)}" placeholder="Subtítulo descriptivo" class="link-input w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-[#649582]" />
+            <input type="url" data-field="url" data-idx="${index}" value="${escapeHtml(link.url)}" placeholder="https://..." class="link-input w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-teal-800 outline-none focus:ring-2 focus:ring-[#649582]" />
+          </div>
+        `;
+        linksEditorList.appendChild(item);
+      });
+
+      linksEditorList.querySelectorAll('.link-input').forEach(el => {
+        el.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          state.links[idx][field] = e.target.value;
+          renderPreview();
+        });
+      });
+
+      linksEditorList.querySelectorAll('.link-toggle').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          state.links[idx].visible = e.target.checked;
+          renderPreview();
+        });
+      });
+
+      linksEditorList.querySelectorAll('.delete-link-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.currentTarget.dataset.delete);
+          state.links.splice(idx, 1);
+          renderLinksEditor();
+          renderPreview();
+          showToast('Enlace eliminado');
+        });
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 10. GENERADOR DE CÓDIGO QR EN TIEMPO REAL
+    // ---------------------------------------------------------
+    function updateQRCode() {
+      const url = (state.qrUrl || 'https://glovioftalmologia.netlify.app').trim();
+      qrUrlLabel.textContent = url;
+      qrcodeContainer.innerHTML = '';
+
+      try {
+        new QRCode(qrcodeContainer, {
+          text: url,
+          width: 210,
+          height: 210,
+          colorDark: state.qrColor,
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } catch (err) {
+        console.error('Error al generar QR:', err);
+      }
+    }
+
+    function downloadQRCode() {
+      try {
+        const canvas = qrcodeContainer.querySelector('canvas');
+        const img = qrcodeContainer.querySelector('img');
+        const source = canvas || img;
+        if (!source) {
+          showToast('No se pudo generar el QR');
+          return;
+        }
+
+        // Exportación en alta resolución (800x800) con borde blanco profesional para impresión
+        const exportCanvas = document.createElement('canvas');
+        const size = 800;
+        const padding = 64;
+        exportCanvas.width = size;
+        exportCanvas.height = size;
+        const ctx = exportCanvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(source, padding, padding, size - padding * 2, size - padding * 2);
+
+        const link = document.createElement('a');
+        link.download = 'QR-GLOVI-Consultorio-Oftalmologico.png';
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+        showToast('¡Código QR descargado en alta resolución!');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al descargar el QR');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 11. EXPORTAR PÁGINA INDEPENDIENTE (index.html SIN EDITOR)
+    // ---------------------------------------------------------
+    function generateStandaloneHtml() {
+      const theme = GLOVI_THEMES[state.themeId] || GLOVI_THEMES['verde-glovi'];
+      const visibleLinks = state.links.filter(l => l.visible);
+
+      const cardsHtml = visibleLinks.map(link => {
+        const meta = PLATFORM_META[link.platform] || PLATFORM_META.website;
+        return `
+      <a href="${escapeHtml(link.url || '#')}" target="_blank" rel="noopener noreferrer" class="social-card">
+        <div class="card-icon">${meta.svg}</div>
+        <div class="card-text">
+          <div class="card-title">${escapeHtml(link.title)}</div>
+          <div class="card-subtitle">${escapeHtml(link.subtitle)}</div>
+        </div>
+        <div class="card-arrow">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </a>`;
+      }).join('\n');
+
+      const logoMarkup = state.logoBase64
+        ? `<img src="${state.logoBase64}" alt="GLOVI Consultorio Oftalmológico" style="max-height:115px;max-width:100%;object-fit:contain;border-radius:8px;" />`
+        : GLOVI_SVG_LOGO;
+
+      const logoBoxStyle = theme.isLight
+        ? 'background:transparent;box-shadow:none;padding:8px 12px;'
+        : 'background:#ffffff;box-shadow:0 16px 32px -8px rgba(0,0,0,0.22);padding:16px 20px;border:1px solid rgba(255,255,255,0.6);';
+
+      const promoHtml = state.showPromo
+        ? `
+    <section class="promo-section">
+      <h1 class="promo-title">${escapeHtml(state.promoTitle)}</h1>
+      <p class="promo-subtitle">${escapeHtml(state.promoSubtitle)}</p>
+      ${state.bannerText.trim() ? `<div class="promo-banner">${escapeHtml(state.bannerText)}</div>` : ''}
+    </section>`
+        : '';
+
+      return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLOVI - Consultorio Oftalmológico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: 'Poppins', sans-serif;
+      background: ${theme.bg};
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 430px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .logo-box {
+      width: 100%;
+      max-width: 330px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      ${logoBoxStyle}
+    }
+    .promo-section {
+      width: 100%;
+      margin-bottom: 24px;
+    }
+    .promo-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 2.2rem;
+      line-height: 1.08;
+      text-transform: uppercase;
+      color: ${theme.titleColor};
+      ${theme.isLight ? '' : 'text-shadow: 0 4px 16px rgba(0,0,0,0.16);'}
+    }
+    .promo-subtitle {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      line-height: 1.2;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: ${theme.subtitleColor};
+      margin-top: 4px;
+      margin-bottom: 16px;
+    }
+    .promo-banner {
+      background: ${theme.bannerBg};
+      border: 1px solid ${theme.bannerBorder};
+      color: ${theme.bannerText};
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.03em;
+    }
+    .links-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    .social-card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      text-align: left;
+      border: ${theme.isLight ? `1px solid ${theme.cardBorder}` : '1px solid rgba(255,255,255,0.6)'};
+      box-shadow: 0 10px 22px -6px rgba(18, 60, 51, 0.16);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .social-card:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 14px 28px -6px rgba(18, 60, 51, 0.24);
+    }
+    .card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #F3F8F6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-icon svg { width: 26px; height: 26px; }
+    .card-text { flex: 1; min-width: 0; }
+    .card-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: #123C33;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-arrow { color: #649582; flex-shrink: 0; }
+    footer {
+      font-size: 0.75rem;
+      color: ${theme.footerColor};
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="logo-box">
+      ${logoMarkup}
+    </header>
+    ${promoHtml}
+    <section class="links-stack">
+      ${cardsHtml}
+    </section>
+    <footer>${escapeHtml(state.footerText)}</footer>
+  </main>
+</body>
+</html>`;
+    }
+
+    function downloadStandaloneHtml() {
+      try {
+        const htmlContent = generateStandaloneHtml();
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('¡Archivo index.html descargado!');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al exportar la página');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 12. MANEJO DEL PANEL LATERAL, PESTAÑAS Y EVENTOS
+    // ---------------------------------------------------------
+    function openDrawer() {
+      editorBackdrop.classList.remove('hidden');
+      editorDrawer.classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      editorDrawer.classList.add('translate-x-full');
+      editorBackdrop.classList.add('hidden');
+    }
+
+    openEditorBtn.addEventListener('click', openDrawer);
+    closeEditorBtn.addEventListener('click', closeDrawer);
+    editorBackdrop.addEventListener('click', closeDrawer);
+
+    document.querySelectorAll('.editor-tab').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        const target = tabBtn.dataset.tab;
+        document.querySelectorAll('.editor-tab').forEach(b => {
+          b.classList.remove('border-[#123C33]', 'text-[#123C33]');
+          b.classList.add('border-transparent', 'text-gray-500');
+        });
+        tabBtn.classList.add('border-[#123C33]', 'text-[#123C33]');
+        tabBtn.classList.remove('border-transparent', 'text-gray-500');
+
+        document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+        if (target === 'qr') {
+          updateQRCode();
+        }
+      });
+    });
+
+    // Botones de color del QR
+    document.querySelectorAll('.qr-color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.qrColor = btn.dataset.qrColor;
+        document.querySelectorAll('.qr-color-btn').forEach(b => {
+          b.classList.remove('border-[#123C33]', 'text-[#123C33]');
+          b.classList.add('border-gray-200', 'text-gray-700');
+        });
+        btn.classList.add('border-[#123C33]', 'text-[#123C33]');
+        btn.classList.remove('border-gray-200', 'text-gray-700');
+        updateQRCode();
+      });
+    });
+
+    // Sincronizar inputs iniciales
+    function syncInputsFromState() {
+      togglePromo.checked = state.showPromo;
+      inputPromoTitle.value = state.promoTitle;
+      inputPromoSubtitle.value = state.promoSubtitle;
+      inputBanner.value = state.bannerText;
+      inputFooter.value = state.footerText;
+      inputQrUrl.value = state.qrUrl;
+    }
+
+    togglePromo.addEventListener('change', e => {
+      state.showPromo = e.target.checked;
+      promoFields.classList.toggle('hidden', !state.showPromo);
+      renderPreview();
+    });
+    inputPromoTitle.addEventListener('input', e => { state.promoTitle = e.target.value; renderPreview(); });
+    inputPromoSubtitle.addEventListener('input', e => { state.promoSubtitle = e.target.value; renderPreview(); });
+    inputBanner.addEventListener('input', e => { state.bannerText = e.target.value; renderPreview(); });
+    inputFooter.addEventListener('input', e => { state.footerText = e.target.value; renderPreview(); });
+
+    // Subir logo PNG original
+    inputLogoFile.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.logoBase64 = ev.target.result;
+        renderPreview();
+        showToast('Logo PNG cargado correctamente');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    restoreSvgLogoBtn.addEventListener('click', () => {
+      state.logoBase64 = '';
+      inputLogoFile.value = '';
+      renderPreview();
+      showToast('Logo SVG de GLOVI restaurado');
+    });
+
+    // Agregar nuevo enlace
+    addLinkBtn.addEventListener('click', () => {
+      state.links.push({
+        id: Date.now(),
+        platform: 'phone',
+        title: 'Llámanos al consultorio',
+        subtitle: 'Atención telefónica y emergencias',
+        url: 'tel:+59170000000',
+        visible: true
+      });
+      renderLinksEditor();
+      renderPreview();
+      showToast('Nuevo enlace agregado');
+    });
+
+    // QR y exportación
+    inputQrUrl.addEventListener('input', e => {
+      state.qrUrl = e.target.value;
+      updateQRCode();
+    });
+    downloadQrBtn.addEventListener('click', downloadQRCode);
+    downloadHtmlBtn.addEventListener('click', downloadStandaloneHtml);
+
+    // Inicialización
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputsFromState();
+      renderThemeSelector();
+      renderLinksEditor();
+      renderPreview();
+      updateQRCode();
+    });
+  </script>
+</body>
+</html>
